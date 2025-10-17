@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Repetidor de Palabras</title>
+  <style>
+    body {
+      background-color: #121212;
+      color: #f5f5f5;
+      font-family: Arial, sans-serif;
+      text-align: center;
+      padding-top: 60px;
+    }
+
+    h1 {
+      font-size: 3em;
+      margin-bottom: 40px;
+    }
+
+    select, input, button {
+      font-size: 1.1em;
+      margin: 10px;
+      padding: 8px 14px;
+      border: none;
+      border-radius: 6px;
+    }
+
+    select, input {
+      background-color: #1e1e1e;
+      color: #f5f5f5;
+    }
+
+    button {
+      cursor: pointer;
+      background-color: #333;
+      color: #fff;
+      transition: 0.2s;
+    }
+
+    button:hover {
+      background-color: #555;
+    }
+
+    #controls {
+      margin-bottom: 40px;
+    }
+
+    #word {
+      font-size: 3em;
+      color: #00ffaa;
+      transition: opacity 0.3s;
+    }
+
+    #status {
+      margin-top: 30px;
+      color: #999;
+      font-size: 1em;
+    }
+  </style>
+</head>
+<body>
+  <div id="controls">
+    <label>Idioma: 
+      <select id="language">
+        <option value="es">Español</option>
+        <option value="en">Inglés</option>
+      </select>
+    </label>
+
+    <label>Intervalo (segundos): 
+      <input type="number" id="interval" value="1" min="0.5" step="0.1">
+    </label><br>
+
+    <button id="startBtn">Empezar</button>
+    <button id="stopBtn">Parar</button>
+    <button id="resetBtn">Reiniciar</button>
+  </div>
+
+  <h1 id="word">Pulsa "Empezar"</h1>
+  <div id="status"></div>
+
+  <script>
+    const words = {
+      es: ["libro", "silla", "bolsa", "sombrero", "pelota", "pez", "pájaro", "zapato", "perro", "bolígrafo", "estrella", "árbol"],
+      en: ["book", "chair", "bag", "hat", "ball", "fish", "bird", "shoe", "dog", "pen", "star", "tree"]
+    };
+
+    let intervalId = null;
+    let active = false;
+    let remainingWords = [];
+
+    function speakWord(word, lang) {
+      window.speechSynthesis.cancel(); 
+      const utter = new SpeechSynthesisUtterance(word);
+      utter.lang = lang === "es" ? "es-ES" : "en-US";
+      utter.rate = 1.1;
+      window.speechSynthesis.speak(utter);
+    }
+
+    function start() {
+      if (active) return;
+      const lang = document.getElementById("language").value;
+      const interval = Math.max(0.5, parseFloat(document.getElementById("interval").value));
+      remainingWords = [...words[lang]];
+      const display = document.getElementById("word");
+      const status = document.getElementById("status");
+      active = true;
+      status.textContent = "Ejecutando...";
+
+      intervalId = setInterval(() => {
+        if (remainingWords.length === 0) {
+          clearInterval(intervalId);
+          active = false;
+          display.textContent = "Fin";
+          status.textContent = "Completado. Pulsa Reiniciar para volver a empezar.";
+          return;
+        }
+        const index = Math.floor(Math.random() * remainingWords.length);
+        const word = remainingWords.splice(index, 1)[0];
+        display.style.opacity = 0;
+        setTimeout(() => {
+          display.textContent = word;
+          display.style.opacity = 1;
+          speakWord(word, lang);
+        }, 200);
+      }, interval * 1000);
+    }
+
+    function stop() {
+      clearInterval(intervalId);
+      window.speechSynthesis.cancel();
+      document.getElementById("status").textContent = "Pausado.";
+      active = false;
+    }
+
+    function reset() {
+      stop();
+      document.getElementById("word").textContent = "Pulsa \"Empezar\"";
+      document.getElementById("status").textContent = "";
+      active = false;
+      remainingWords = [];
+    }
+
+    document.getElementById("startBtn").addEventListener("click", start);
+    document.getElementById("stopBtn").addEventListener("click", stop);
+    document.getElementById("resetBtn").addEventListener("click", reset);
+  </script>
+</body>
+</html>
+
+
